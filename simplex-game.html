@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simplex Quest – Linear Programming Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0d1b2a;
+    --blue: #1b4f72;
+    --gold: #f0c040;
+    --green: #27ae60;
+    --red: #e74c3c;
+    --light: #eaf4fb;
+    --card: #1a2d42;
+    --accent: #3498db;
+    --text: #d6eaf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--navy);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(135deg, #0d1b2a 60%, #1b4f72);
+    padding: 18px 30px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 3px solid var(--gold);
+  }
+  header h1 {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 2rem;
+    color: var(--gold);
+    letter-spacing: 2px;
+  }
+  header .subtitle { font-size: 0.85rem; color: #aac; }
+  .badge {
+    background: var(--gold);
+    color: var(--navy);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-weight: 700;
+    font-size: 0.8rem;
+    margin-left: auto;
+  }
+  #score-bar {
+    display: flex;
+    gap: 24px;
+    padding: 12px 30px;
+    background: var(--card);
+    border-bottom: 1px solid #2a4060;
+    font-size: 0.9rem;
+  }
+  .score-item { display: flex; align-items: center; gap: 8px; }
+  .score-item .val { font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; color: var(--gold); font-weight: 700; }
+  #main { max-width: 900px; margin: 0 auto; padding: 30px 20px; }
+  /* SCREENS */
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeIn 0.4s; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(10px);} to { opacity:1; transform:none;} }
+
+  /* WELCOME */
+  #welcome-screen { text-align: center; padding: 40px 0; }
+  #welcome-screen h2 { font-family:'Rajdhani',sans-serif; font-size:2.4rem; color:var(--gold); margin-bottom:10px; }
+  #welcome-screen p { font-size:1.05rem; line-height:1.7; max-width:600px; margin:0 auto 24px; color:#adc; }
+  .level-cards { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-top:24px; }
+  .level-card {
+    background: var(--card);
+    border: 2px solid #2a4060;
+    border-radius: 12px;
+    padding: 24px 28px;
+    width: 200px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .level-card:hover { border-color: var(--gold); transform: translateY(-4px); }
+  .level-card .icon { font-size: 2rem; margin-bottom: 8px; }
+  .level-card h3 { font-family:'Rajdhani',sans-serif; font-size:1.2rem; color:var(--gold); }
+  .level-card p { font-size:0.8rem; color:#99b; margin-top:6px; }
+
+  /* LESSON */
+  .lesson-box {
+    background: var(--card);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 22px 26px;
+    margin-bottom: 20px;
+    line-height: 1.8;
+  }
+  .lesson-box h3 { font-family:'Rajdhani',sans-serif; color:var(--gold); font-size:1.3rem; margin-bottom:10px; }
+  .lesson-box .keyword { color: var(--gold); font-weight: 700; }
+  .lesson-box .formula {
+    background: #0d1b2a;
+    border: 1px solid #2a4060;
+    border-radius: 8px;
+    padding: 12px 18px;
+    margin: 12px 0;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.1rem;
+    color: #7dd;
+    letter-spacing: 1px;
+  }
+  .steps-list { list-style: none; counter-reset: steps; }
+  .steps-list li { counter-increment: steps; padding: 8px 0 8px 40px; position:relative; border-bottom:1px solid #1a2d42; }
+  .steps-list li::before {
+    content: counter(steps);
+    position:absolute; left:0; top:8px;
+    background: var(--accent);
+    color: white;
+    width:26px; height:26px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:0.85rem;
+  }
+
+  /* TABLE */
+  .simplex-table { width:100%; border-collapse: collapse; margin: 16px 0; font-size:0.9rem; }
+  .simplex-table th {
+    background: var(--blue);
+    color: var(--gold);
+    padding: 10px 14px;
+    font-family:'Rajdhani',sans-serif;
+    font-size:1rem;
+    letter-spacing:1px;
+    border: 1px solid #2a5070;
+  }
+  .simplex-table td {
+    padding: 9px 14px;
+    border: 1px solid #1f3a55;
+    text-align: center;
+    background: #13253a;
+    transition: background 0.3s;
+  }
+  .simplex-table tr:hover td { background: #1a3350; }
+  .pivot-col td { background: #1a3320 !important; }
+  .pivot-row td { background: #2a1f10 !important; }
+  .pivot-element { background: #2d4a20 !important; border: 2px solid var(--gold) !important; font-weight:700; color:var(--gold); }
+  .negative { color: var(--red); }
+  .positive { color: #7de; }
+
+  /* QUIZ */
+  .question-box {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 20px;
+    border: 1px solid #2a4060;
+  }
+  .question-box h3 { font-family:'Rajdhani',sans-serif; font-size:1.15rem; color:#ddf; margin-bottom:16px; line-height:1.5; }
+  .options { display:flex; flex-direction:column; gap:10px; }
+  .option-btn {
+    background: #13253a;
+    border: 2px solid #2a4060;
+    color: var(--text);
+    padding: 12px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size:0.95rem;
+    text-align:left;
+    transition: all 0.2s;
+    font-family:'Nunito',sans-serif;
+  }
+  .option-btn:hover:not(:disabled) { border-color:var(--accent); background:#1a3a55; }
+  .option-btn.correct { border-color:var(--green); background:#0d2a1a; color:#7ecc90; }
+  .option-btn.wrong { border-color:var(--red); background:#2a0d0d; color:#e08080; }
+  .feedback {
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size:0.95rem;
+    line-height:1.6;
+    display:none;
+  }
+  .feedback.show { display:block; }
+  .feedback.correct { background:#0d2a1a; border:1px solid var(--green); color:#9de; }
+  .feedback.wrong { background:#2a0d0d; border:1px solid var(--red); color:#e9a; }
+
+  /* TABLEAU PUZZLE */
+  .tableau-wrap { overflow-x:auto; }
+  .input-cell {
+    background: #0d1b2a;
+    border: 2px solid #2a5070;
+    color: var(--gold);
+    width: 70px;
+    padding: 6px;
+    text-align:center;
+    font-family:'Rajdhani',sans-serif;
+    font-size:1rem;
+    border-radius:4px;
+    outline:none;
+  }
+  .input-cell:focus { border-color:var(--gold); }
+  .input-cell.correct-input { border-color:var(--green); background:#0d2a1a; }
+  .input-cell.wrong-input { border-color:var(--red); background:#2a0d0d; }
+
+  /* BUTTONS */
+  .btn {
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    padding: 12px 28px;
+    border-radius: 8px;
+    font-family:'Rajdhani',sans-serif;
+    font-size:1.1rem;
+    font-weight:700;
+    cursor:pointer;
+    letter-spacing:1px;
+    transition: all 0.2s;
+  }
+  .btn:hover { background: #ffd060; transform:translateY(-2px); }
+  .btn.secondary {
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+  }
+  .btn.secondary:hover { background:#1a3a55; }
+  .btn-row { display:flex; gap:12px; margin-top:20px; flex-wrap:wrap; }
+
+  /* PROGRESS */
+  .progress-bar-wrap { background:#1a2d42; border-radius:20px; height:10px; margin-bottom:6px; }
+  .progress-bar { background:linear-gradient(90deg,var(--accent),var(--gold)); height:10px; border-radius:20px; transition:width 0.4s; }
+
+  /* DRAG STEPS */
+  .drag-list { list-style:none; display:flex; flex-direction:column; gap:8px; margin:16px 0; }
+  .drag-item {
+    background:#13253a;
+    border:2px solid #2a4060;
+    border-radius:8px;
+    padding:12px 16px;
+    cursor:grab;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    transition:background 0.2s;
+  }
+  .drag-item:active { cursor:grabbing; background:#1a3a55; }
+  .drag-item .drag-handle { color:#556; font-size:1.1rem; }
+  .drag-item.dragging { opacity:0.5; }
+  .drag-item.over { border-color:var(--gold); }
+
+  /* RESULT */
+  #result-screen { text-align:center; padding:40px 0; }
+  #result-screen .trophy { font-size:5rem; margin-bottom:16px; }
+  #result-screen h2 { font-family:'Rajdhani',sans-serif; font-size:2.4rem; color:var(--gold); }
+  #result-screen p { font-size:1.1rem; color:#adc; margin:10px 0; }
+  .stars { font-size:2rem; letter-spacing:6px; margin:16px 0; }
+
+  /* RESPONSIVE */
+  @media(max-width:600px){
+    header h1 { font-size:1.4rem; }
+    .level-cards { flex-direction:column; align-items:center; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>⚡ SIMPLEX QUEST</h1>
+    <div class="subtitle">Linear Programming — Faculty of Commerce, Damietta University</div>
+  </div>
+  <div class="badge">2nd Level</div>
+</header>
+
+<div id="score-bar">
+  <div class="score-item">🏆 Score: <span class="val" id="scoreVal">0</span></div>
+  <div class="score-item">💡 Lives: <span class="val" id="livesVal">3</span></div>
+  <div class="score-item">📚 Stage: <span class="val" id="stageVal">—</span></div>
+</div>
+
+<div id="main">
+
+  <!-- ====== WELCOME ====== -->
+  <div id="welcome-screen" class="screen active">
+    <h2>Welcome to Simplex Quest!</h2>
+    <p>Master the <strong>Simplex Method</strong> step by step through lessons, puzzles, and challenges designed for commerce students. Choose your starting level:</p>
+    <div class="level-cards">
+      <div class="level-card" onclick="startLevel('beginner')">
+        <div class="icon">📖</div>
+        <h3>Beginner</h3>
+        <p>Learn the basics from scratch</p>
+      </div>
+      <div class="level-card" onclick="startLevel('medium')">
+        <div class="icon">🧩</div>
+        <h3>Practitioner</h3>
+        <p>Solve tableau puzzles</p>
+      </div>
+      <div class="level-card" onclick="startLevel('challenge')">
+        <div class="icon">🔥</div>
+        <h3>Challenge</h3>
+        <p>Full problem from scratch</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== LESSON SCREEN ====== -->
+  <div id="lesson-screen" class="screen">
+    <div id="lesson-content"></div>
+    <div class="btn-row">
+      <button class="btn" id="lesson-next-btn" onclick="nextLesson()">Next →</button>
+    </div>
+  </div>
+
+  <!-- ====== QUIZ SCREEN ====== -->
+  <div id="quiz-screen" class="screen">
+    <div class="progress-bar-wrap"><div class="progress-bar" id="quizProgress" style="width:0%"></div></div>
+    <p style="font-size:0.8rem;color:#668;margin-bottom:16px;">Question <span id="qNum">1</span> of <span id="qTotal">—</span></p>
+    <div id="quiz-content"></div>
+  </div>
+
+  <!-- ====== TABLEAU PUZZLE ====== -->
+  <div id="tableau-screen" class="screen">
+    <div id="tableau-content"></div>
+  </div>
+
+  <!-- ====== DRAG-ORDER PUZZLE ====== -->
+  <div id="drag-screen" class="screen">
+    <div id="drag-content"></div>
+  </div>
+
+  <!-- ====== RESULT SCREEN ====== -->
+  <div id="result-screen" class="screen">
+    <div class="trophy" id="resultTrophy">🏆</div>
+    <div class="stars" id="resultStars">★★★</div>
+    <h2 id="resultTitle">Excellent!</h2>
+    <p id="resultMsg"></p>
+    <div class="btn-row" style="justify-content:center;margin-top:30px;">
+      <button class="btn" onclick="showWelcome()">🏠 Main Menu</button>
+      <button class="btn secondary" onclick="restartLevel()">🔄 Play Again</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ===================== STATE =====================
+let score = 0, lives = 3, currentLevel = '', currentLessonIdx = 0;
+let quizData = [], quizIdx = 0, quizCorrect = 0;
+let dragItems = [];
+
+function setScore(v){ score=v; document.getElementById('scoreVal').textContent=v; }
+function setLives(v){ lives=v; document.getElementById('livesVal').textContent=v; }
+function setStage(v){ document.getElementById('stageVal').textContent=v; }
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showWelcome(){ showScreen('welcome-screen'); setStage('—'); }
+
+// ===================== CONTENT =====================
+
+const LESSONS = [
+  {
+    title: "What is Linear Programming?",
+    html: `
+      <div class="lesson-box">
+        <h3>📌 What is Linear Programming?</h3>
+        <p><span class="keyword">Linear Programming (LP)</span> is a mathematical method used in business and economics to find the <span class="keyword">best outcome</span> (maximum profit or minimum cost) given limited resources.</p>
+        <p style="margin-top:12px;">A typical LP problem has:</p>
+        <ul style="padding-left:24px;margin-top:8px;line-height:2">
+          <li><span class="keyword">Objective Function</span>: What we want to maximize or minimize (e.g., profit Z)</li>
+          <li><span class="keyword">Constraints</span>: Limitations on resources (e.g., labor hours, budget)</li>
+          <li><span class="keyword">Non-negativity</span>: Variables cannot be negative (x₁, x₂ ≥ 0)</li>
+        </ul>
+        <div class="formula">
+          Maximize: Z = 5x₁ + 4x₂ <br>
+          Subject to: 6x₁ + 4x₂ ≤ 24 &nbsp;|&nbsp; x₁ + 2x₂ ≤ 6 &nbsp;|&nbsp; x₁, x₂ ≥ 0
+        </div>
+        <p>🏪 <strong>Commerce Example:</strong> A factory makes two products. Each unit of Product A earns £5 profit, Product B earns £4. How many of each to maximize total profit?</p>
+      </div>`
+  },
+  {
+    title: "Introducing the Simplex Method",
+    html: `
+      <div class="lesson-box">
+        <h3>🔑 The Simplex Method</h3>
+        <p>The <span class="keyword">Simplex Method</span> (developed by George Dantzig, 1947) is an algorithm that solves LP problems with more than 2 variables efficiently.</p>
+        <p style="margin-top:12px;"><strong>Key Idea:</strong> Move along the corners (vertices) of the feasible region, always improving the objective value until no further improvement is possible.</p>
+      </div>
+      <div class="lesson-box">
+        <h3>📋 Steps of the Simplex Method</h3>
+        <ol class="steps-list">
+          <li>Convert inequalities to equalities using <span class="keyword">Slack Variables</span></li>
+          <li>Set up the initial <span class="keyword">Simplex Tableau</span></li>
+          <li>Identify the <span class="keyword">Pivot Column</span> (most negative in Z-row)</li>
+          <li>Identify the <span class="keyword">Pivot Row</span> (minimum ratio test)</li>
+          <li>Perform <span class="keyword">Row Operations</span> to make pivot element = 1</li>
+          <li>Update all other rows to make pivot column zeros</li>
+          <li>Repeat until no negative values remain in Z-row → <span class="keyword">Optimal Solution!</span></li>
+        </ol>
+      </div>`
+  },
+  {
+    title: "Slack Variables & Setting Up the Tableau",
+    html: `
+      <div class="lesson-box">
+        <h3>➕ Slack Variables</h3>
+        <p>To convert <code>≤</code> inequalities to equations, we add <span class="keyword">slack variables</span> (s₁, s₂, ...):</p>
+        <div class="formula">
+          6x₁ + 4x₂ ≤ 24 &nbsp;→&nbsp; 6x₁ + 4x₂ + s₁ = 24 <br>
+          x₁ + 2x₂ ≤ 6 &nbsp;&nbsp;&nbsp;→&nbsp; x₁ + 2x₂ + s₂ = 6
+        </div>
+        <p>Slack variables represent <em>unused resources</em>. In the initial solution, x₁=x₂=0, so s₁=24, s₂=6 (basic feasible solution).</p>
+      </div>
+      <div class="lesson-box">
+        <h3>📊 Initial Tableau</h3>
+        <p>The objective function Z = 5x₁ + 4x₂ is rewritten as: <strong>Z - 5x₁ - 4x₂ = 0</strong></p>
+        <div class="tableau-wrap">
+        <table class="simplex-table">
+          <tr><th>Basis</th><th>Z</th><th>x₁</th><th>x₂</th><th>s₁</th><th>s₂</th><th>RHS</th></tr>
+          <tr><td>Z</td><td>1</td><td class="negative">-5</td><td class="negative">-4</td><td>0</td><td>0</td><td>0</td></tr>
+          <tr><td>s₁</td><td>0</td><td>6</td><td>4</td><td>1</td><td>0</td><td>24</td></tr>
+          <tr><td>s₂</td><td>0</td><td>1</td><td>2</td><td>0</td><td>1</td><td>6</td></tr>
+        </table>
+        </div>
+        <p style="margin-top:8px;">💡 Negative values in Z-row → solution is NOT yet optimal. We need to iterate!</p>
+      </div>`
+  },
+  {
+    title: "Pivot Selection & Row Operations",
+    html: `
+      <div class="lesson-box">
+        <h3>🎯 Choosing the Pivot Column</h3>
+        <p>Look at the Z-row: pick the column with the <span class="keyword">most negative coefficient</span>.</p>
+        <p>Here: x₁ = <strong>-5</strong> (most negative) → x₁ is the <span class="keyword">entering variable</span></p>
+      </div>
+      <div class="lesson-box">
+        <h3>📐 Minimum Ratio Test (Pivot Row)</h3>
+        <p>Divide RHS by the pivot column value (only positive values):</p>
+        <div class="formula">s₁ row: 24 ÷ 6 = 4 ✓<br>s₂ row: 6 ÷ 1 = 6 ✓</div>
+        <p>Minimum ratio = <strong>4</strong> → s₁ row is the <span class="keyword">pivot row</span> → s₁ <span class="keyword">leaves</span> the basis</p>
+        <div class="tableau-wrap">
+        <table class="simplex-table">
+          <tr><th>Basis</th><th>Z</th><th>x₁ ← Enter</th><th>x₂</th><th>s₁</th><th>s₂</th><th>RHS</th><th>Ratio</th></tr>
+          <tr><td>Z</td><td>1</td><td class="negative">-5</td><td class="negative">-4</td><td>0</td><td>0</td><td>0</td><td>—</td></tr>
+          <tr class="pivot-row"><td>s₁ ← Leave</td><td>0</td><td class="pivot-element">6</td><td>4</td><td>1</td><td>0</td><td>24</td><td>4 ✅</td></tr>
+          <tr><td>s₂</td><td>0</td><td>1</td><td>2</td><td>0</td><td>1</td><td>6</td><td>6</td></tr>
+        </table>
+        </div>
+      </div>
+      <div class="lesson-box">
+        <h3>⚙️ Row Operations</h3>
+        <p>1. Divide pivot row by pivot element (6): &nbsp;<strong>New R₁ = R₁ ÷ 6</strong></p>
+        <p>2. Eliminate x₁ from other rows using: &nbsp;<strong>New Rᵢ = Rᵢ − (coefficient) × New R₁</strong></p>
+        <div class="formula">
+          New Z-row = Z-row + 5 × New R₁ <br>
+          New s₂-row = s₂-row − 1 × New R₁
+        </div>
+      </div>`
+  },
+  {
+    title: "Reading the Optimal Solution",
+    html: `
+      <div class="lesson-box">
+        <h3>✅ Final Tableau (Optimal)</h3>
+        <div class="tableau-wrap">
+        <table class="simplex-table">
+          <tr><th>Basis</th><th>Z</th><th>x₁</th><th>x₂</th><th>s₁</th><th>s₂</th><th>RHS</th></tr>
+          <tr><td>Z</td><td>1</td><td>0</td><td>2/3</td><td>5/6</td><td>0</td><td><strong style="color:var(--gold)">20</strong></td></tr>
+          <tr><td>x₁</td><td>0</td><td>1</td><td>2/3</td><td>1/6</td><td>0</td><td>4</td></tr>
+          <tr><td>s₂</td><td>0</td><td>0</td><td>4/3</td><td>-1/6</td><td>1</td><td>2</td></tr>
+        </table>
+        </div>
+        <p style="margin-top:12px;">No negative values in Z-row → <span class="keyword">Optimal solution found!</span></p>
+      </div>
+      <div class="lesson-box">
+        <h3>🏁 Reading the Solution</h3>
+        <ul style="padding-left:24px;line-height:2.2">
+          <li><span class="keyword">x₁ = 4</span> (from the x₁ row, RHS column)</li>
+          <li><span class="keyword">x₂ = 0</span> (not in basis, so = 0)</li>
+          <li><span class="keyword">Z = 20</span> (maximum profit = £20)</li>
+        </ul>
+        <p style="margin-top:10px;color:#9de;">🎯 The factory should produce <strong>4 units of Product A</strong> and <strong>0 units of Product B</strong> for a maximum profit of <strong>£20</strong>.</p>
+      </div>`
+  }
+];
+
+const QUIZ_QUESTIONS = [
+  {
+    q: "In the Simplex Method, what is the purpose of adding a Slack Variable?",
+    opts: ["To reduce the objective function value","To convert a ≤ inequality into an equation","To identify the optimal solution","To remove negative coefficients"],
+    ans: 1,
+    exp: "Slack variables are added to convert inequality constraints (≤) into equalities (=). They represent unused capacity in a constraint."
+  },
+  {
+    q: "The Pivot Column in the Simplex tableau is chosen as the column with:",
+    opts: ["The largest positive value in the Z-row","The most negative coefficient in the Z-row","The smallest ratio in the ratio test","The largest RHS value"],
+    ans: 1,
+    exp: "We select the pivot column based on the most negative value in the Z-row because it shows the variable that will most improve (increase) the objective function Z."
+  },
+  {
+    q: "The Minimum Ratio Test is used to determine:",
+    opts: ["The entering variable","The leaving variable (pivot row)","The optimal objective value","The number of constraints"],
+    ans: 1,
+    exp: "The Minimum Ratio Test (RHS ÷ pivot column value) identifies the leaving variable — the basic variable that reaches zero first as the entering variable increases."
+  },
+  {
+    q: "When is the Simplex algorithm complete (optimal solution reached)?",
+    opts: ["When all variables are non-negative","When all Z-row coefficients are zero or positive","When all RHS values are positive","When only one variable remains in the basis"],
+    ans: 1,
+    exp: "Optimality is reached when there are NO negative coefficients left in the objective function (Z) row. This means no variable can improve Z further."
+  },
+  {
+    q: "In the initial Simplex tableau, what values do the slack variables take?",
+    opts: ["All zeros","Values equal to the RHS of each constraint","Equal to the objective coefficients","Negative values"],
+    ans: 1,
+    exp: "At the starting point (x₁ = x₂ = 0), all slack variables take the values of the RHS (right-hand side) of their respective constraints, forming the initial basic feasible solution."
+  },
+  {
+    q: "What does a variable 'in the basis' mean in Simplex?",
+    opts: ["Its column in the tableau is all zeros","It has a non-zero value in the current solution","It equals the objective function value","It has been eliminated from the problem"],
+    ans: 1,
+    exp: "A 'basic variable' is one that is currently part of the solution (has a non-zero value). Its column in the tableau looks like a unit vector (one 1, rest 0s)."
+  },
+  {
+    q: "If the objective function is Z = 3x₁ + 5x₂, which variable should ENTER the basis first?",
+    opts: ["x₁ (coefficient = 3)","x₂ (coefficient = 5, most negative when written as Z − 3x₁ − 5x₂ = 0)","Neither, Z is already optimal","Whichever has the smaller RHS value"],
+    ans: 1,
+    exp: "Rewriting as Z − 3x₁ − 5x₂ = 0, x₂ has the most negative coefficient (−5). So x₂ enters the basis first as it gives the greatest improvement in Z per unit."
+  },
+  {
+    q: "What row operation is performed after selecting the pivot element?",
+    opts: ["Multiply all rows by the pivot element","Divide the pivot row by the pivot element, then eliminate from all other rows","Add the pivot row to every other row","Subtract the Z-row from the pivot row"],
+    ans: 1,
+    exp: "First, divide the pivot row by the pivot element to make it 1. Then, use row elimination to make all other entries in that column equal to 0. This is Gaussian elimination."
+  }
+];
+
+const DRAG_STEPS_CORRECT = [
+  "1. Convert inequalities to equations using slack variables",
+  "2. Set up the initial Simplex Tableau",
+  "3. Check the Z-row for negative values",
+  "4. Select the Pivot Column (most negative in Z-row)",
+  "5. Apply Minimum Ratio Test to find Pivot Row",
+  "6. Perform row operations (divide pivot row, eliminate others)",
+  "7. Repeat until all Z-row values ≥ 0 → Optimal!"
+];
+
+// ===================== LEVEL LOGIC =====================
+
+function startLevel(level){
+  currentLevel = level;
+  setScore(score);
+  setLives(3);
+  lives=3;
+  if(level === 'beginner'){
+    currentLessonIdx = 0;
+    setStage('Lessons');
+    showLessonAt(0);
+  } else if(level === 'medium'){
+    setStage('Tableau Puzzle');
+    showTableauPuzzle();
+  } else {
+    setStage('Challenge');
+    startQuiz();
+  }
+}
+
+function restartLevel(){ startLevel(currentLevel); }
+
+// ===================== LESSONS =====================
+
+function showLessonAt(idx){
+  currentLessonIdx = idx;
+  const l = LESSONS[idx];
+  document.getElementById('lesson-content').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+      <div style="background:var(--accent);color:white;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700">${idx+1}</div>
+      <div>
+        <div style="font-size:0.8rem;color:#668;">Lesson ${idx+1} of ${LESSONS.length}</div>
+        <div style="font-family:'Rajdhani',sans-serif;font-size:1.3rem;color:var(--gold)">${l.title}</div>
+      </div>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:${((idx+1)/LESSONS.length)*100}%"></div></div>
+    <div style="height:20px"></div>
+    ${l.html}
+  `;
+  const btn = document.getElementById('lesson-next-btn');
+  if(idx < LESSONS.length-1){
+    btn.textContent = 'Next Lesson →';
+  } else {
+    btn.textContent = 'Start Quiz! 🎯';
+  }
+  showScreen('lesson-screen');
+}
+
+function nextLesson(){
+  if(currentLessonIdx < LESSONS.length-1){
+    showLessonAt(currentLessonIdx+1);
+  } else {
+    setScore(score+50);
+    startQuiz();
+  }
+}
+
+// ===================== QUIZ =====================
+
+function startQuiz(){
+  quizIdx = 0; quizCorrect = 0;
+  quizData = shuffle([...QUIZ_QUESTIONS]).slice(0,6);
+  document.getElementById('qTotal').textContent = quizData.length;
+  setStage('Quiz');
+  showQuestionAt(0);
+}
+
+function showQuestionAt(idx){
+  const q = quizData[idx];
+  document.getElementById('qNum').textContent = idx+1;
+  document.getElementById('quizProgress').style.width = ((idx/quizData.length)*100)+'%';
+  document.getElementById('quiz-content').innerHTML = `
+    <div class="question-box">
+      <h3>❓ ${q.q}</h3>
+      <div class="options">
+        ${q.opts.map((o,i)=>`<button class="option-btn" onclick="selectAnswer(${i})">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}
+      </div>
+      <div class="feedback" id="qFeedback"></div>
+    </div>
+    <div class="btn-row" id="quiz-btn-row" style="display:none">
+      <button class="btn" onclick="nextQuestion()">Next Question →</button>
+    </div>
+  `;
+  showScreen('quiz-screen');
+}
+
+function selectAnswer(idx){
+  const q = quizData[quizIdx];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b=>b.disabled=true);
+  const fb = document.getElementById('qFeedback');
+  if(idx === q.ans){
+    btns[idx].classList.add('correct');
+    fb.className='feedback correct show';
+    fb.innerHTML = '✅ Correct! ' + q.exp;
+    setScore(score+10);
+    quizCorrect++;
+  } else {
+    btns[idx].classList.add('wrong');
+    btns[q.ans].classList.add('correct');
+    fb.className='feedback wrong show';
+    fb.innerHTML = '❌ Not quite. ' + q.exp;
+    setLives(lives-1);
+  }
+  document.getElementById('quiz-btn-row').style.display='flex';
+}
+
+function nextQuestion(){
+  quizIdx++;
+  if(quizIdx < quizData.length && lives > 0){
+    showQuestionAt(quizIdx);
+  } else {
+    // After quiz, show drag puzzle or end
+    if(currentLevel === 'beginner'){
+      showDragPuzzle();
+    } else {
+      showResult();
+    }
+  }
+}
+
+// ===================== DRAG PUZZLE =====================
+
+function showDragPuzzle(){
+  setStage('Order Steps');
+  const shuffled = shuffle([...DRAG_STEPS_CORRECT]);
+  dragItems = [...shuffled];
+  renderDrag();
+  showScreen('drag-screen');
+}
+
+function renderDrag(){
+  document.getElementById('drag-content').innerHTML = `
+    <div class="lesson-box">
+      <h3>🔀 Arrange the Steps</h3>
+      <p>Drag the steps of the Simplex Method into the correct order:</p>
+    </div>
+    <ul class="drag-list" id="dragList">
+      ${dragItems.map((item,i)=>`
+        <li class="drag-item" draggable="true" data-idx="${i}" 
+          ondragstart="dragStart(event,${i})" 
+          ondragover="dragOver(event,${i})" 
+          ondrop="dragDrop(event,${i})"
+          ondragend="dragEnd()">
+          <span class="drag-handle">⠿</span>
+          <span>${item}</span>
+        </li>`).join('')}
+    </ul>
+    <div class="btn-row">
+      <button class="btn" onclick="checkDragOrder()">✅ Check Order</button>
+      <button class="btn secondary" onclick="shuffleDrag()">🔀 Shuffle</button>
+    </div>
+    <div id="drag-feedback" style="margin-top:16px;"></div>
+  `;
+}
+
+let dragSrcIdx = null;
+function dragStart(e, i){ dragSrcIdx=i; e.target.classList.add('dragging'); }
+function dragOver(e, i){ e.preventDefault(); document.querySelectorAll('.drag-item').forEach(el=>el.classList.remove('over')); document.querySelector(`[data-idx="${i}"]`)?.classList.add('over'); }
+function dragEnd(){ document.querySelectorAll('.drag-item').forEach(el=>{el.classList.remove('dragging');el.classList.remove('over');}); }
+function dragDrop(e,i){
+  e.preventDefault();
+  if(dragSrcIdx===null||dragSrcIdx===i) return;
+  const tmp = dragItems[dragSrcIdx];
+  dragItems[dragSrcIdx] = dragItems[i];
+  dragItems[i] = tmp;
+  renderDrag();
+}
+function shuffleDrag(){ dragItems = shuffle([...DRAG_STEPS_CORRECT]); renderDrag(); }
+function checkDragOrder(){
+  const correct = dragItems.every((item,i)=>item===DRAG_STEPS_CORRECT[i]);
+  const fb = document.getElementById('drag-feedback');
+  if(correct){
+    fb.innerHTML='<div style="background:#0d2a1a;border:1px solid var(--green);border-radius:8px;padding:14px;color:#9de;">🎉 Perfect order! You\'ve mastered the Simplex steps!</div>';
+    setScore(score+30);
+    setTimeout(()=>showResult(), 1800);
+  } else {
+    fb.innerHTML='<div style="background:#2a0d0d;border:1px solid var(--red);border-radius:8px;padding:14px;color:#e9a;">❌ Not quite right. Try rearranging again!</div>';
+    setLives(lives-1);
+    if(lives<=0) setTimeout(()=>showResult(), 1200);
+  }
+}
+
+// ===================== TABLEAU PUZZLE =====================
+
+function showTableauPuzzle(){
+  setStage('Tableau Puzzle');
+  document.getElementById('tableau-content').innerHTML = `
+    <div class="lesson-box">
+      <h3>🧩 Tableau Puzzle — Find the Missing Values</h3>
+      <p>Below is a Simplex tableau after <strong>one iteration</strong>. The pivot was on x₁ (pivot element = 6). Fill in the missing values (shown as <strong>?</strong>).</p>
+      <p style="margin-top:8px;color:#99b;font-size:0.9rem;">Hint: New Z-row = Old Z-row + 5 × (New x₁ row)</p>
+    </div>
+
+    <div class="tableau-wrap">
+    <table class="simplex-table" id="puzzleTable">
+      <tr><th>Basis</th><th>Z</th><th>x₁</th><th>x₂</th><th>s₁</th><th>s₂</th><th>RHS</th></tr>
+      <tr>
+        <td>Z</td><td>1</td>
+        <td><input class="input-cell" id="p1" placeholder="?" maxlength="5"></td>
+        <td><input class="input-cell" id="p2" placeholder="?" maxlength="5"></td>
+        <td><input class="input-cell" id="p3" placeholder="?" maxlength="5"></td>
+        <td>0</td>
+        <td><input class="input-cell" id="p4" placeholder="?" maxlength="5"></td>
+      </tr>
+      <tr>
+        <td>x₁</td><td>0</td><td>1</td>
+        <td><input class="input-cell" id="p5" placeholder="?" maxlength="5"></td>
+        <td><input class="input-cell" id="p6" placeholder="?" maxlength="5"></td>
+        <td>0</td><td>4</td>
+      </tr>
+      <tr>
+        <td>s₂</td><td>0</td><td>0</td>
+        <td><input class="input-cell" id="p7" placeholder="?" maxlength="5"></td>
+        <td><input class="input-cell" id="p8" placeholder="?" maxlength="5"></td>
+        <td>1</td>
+        <td><input class="input-cell" id="p9" placeholder="?" maxlength="5"></td>
+      </tr>
+    </table>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn" onclick="checkTableau()">✅ Check Answers</button>
+      <button class="btn secondary" onclick="showTableauHint()">💡 Hint</button>
+    </div>
+    <div id="tableau-feedback" style="margin-top:16px;"></div>
+  `;
+  showScreen('tableau-screen');
+}
+
+// Correct answers: After 1 iteration (x1 enters, s1 leaves, pivot=6)
+// New x1 row = s1 row / 6 = [0, 1, 4/6=2/3, 1/6, 0, 4]
+// New Z row = old Z + 5*new x1 = [1,-5,_4,0,0,0] + 5*[0,1,2/3,1/6,0,4] = [1,0,2/3-4=-2/3+... ]
+// Z: 1, -5+5=0, -4+10/3=(-12+10)/3=-2/3, 0+5/6=5/6, 0, 0+20=20
+// s2 row = old s2 - 1*new x1 = [0,1,2,0,1,6] - [0,1,2/3,1/6,0,4] = [0,0,4/3,-1/6,1,2]
+const TABLEAU_ANSWERS = {
+  p1:"0", p2:"-2/3", p3:"5/6", p4:"20",
+  p5:"2/3", p6:"1/6",
+  p7:"4/3", p8:"-1/6", p9:"2"
+};
+// Accept decimals too
+const TABLEAU_DECIMALS = {
+  p2:"-0.667",p3:"0.833",p5:"0.667",p6:"0.167",p7:"1.333",p8:"-0.167"
+};
+
+function checkTableau(){
+  let allCorrect = true;
+  let correctCount = 0;
+  Object.keys(TABLEAU_ANSWERS).forEach(id=>{
+    const el = document.getElementById(id);
+    const val = el.value.trim().replace(' ','');
+    const ans = TABLEAU_ANSWERS[id];
+    const dec = TABLEAU_DECIMALS[id];
+    const isOk = val===ans || (dec && val===dec) || checkFraction(val,ans);
+    el.classList.remove('correct-input','wrong-input');
+    if(isOk){ el.classList.add('correct-input'); correctCount++; }
+    else { el.classList.add('wrong-input'); allCorrect=false; }
+  });
+  const fb = document.getElementById('tableau-feedback');
+  if(allCorrect){
+    fb.innerHTML='<div style="background:#0d2a1a;border:1px solid var(--green);border-radius:8px;padding:14px;color:#9de;">🎉 All correct! Excellent work on the row operations!</div>';
+    setScore(score+50);
+    setTimeout(()=>{ startQuiz(); },2000);
+  } else {
+    fb.innerHTML=`<div style="background:#2a0d0d;border:1px solid var(--red);border-radius:8px;padding:14px;color:#e9a;">❌ ${correctCount}/${Object.keys(TABLEAU_ANSWERS).length} correct. Check highlighted cells. Tip: Fractions like 2/3 or decimals like 0.667 both accepted.</div>`;
+    setLives(lives-1);
+  }
+}
+
+function checkFraction(input, target){
+  // Simple fraction check: e.g. "2/3" vs "2/3"
+  if(input===target) return true;
+  // Try to evaluate both as numbers
+  try {
+    const a = Function('"use strict";return ('+input+')')();
+    const b = Function('"use strict";return ('+target+')')();
+    return Math.abs(a-b)<0.01;
+  } catch(e){ return false; }
+}
+
+function showTableauHint(){
+  const fb = document.getElementById('tableau-feedback');
+  fb.innerHTML=`<div style="background:#1a2d42;border:1px solid var(--accent);border-radius:8px;padding:14px;color:#adf;">
+    💡 <strong>Hint:</strong><br>
+    • New x₁ row = Old s₁ row ÷ 6 = [0, 6÷6, 4÷6, 1÷6, 0, 24÷6]<br>
+    • New Z-row = Old Z-row + 5 × New x₁ row<br>
+    • New s₂ row = Old s₂ row − 1 × New x₁ row
+  </div>`;
+}
+
+// ===================== RESULT =====================
+
+function showResult(){
+  const pct = score;
+  let trophy='🥉', stars='★☆☆', title='Good Effort!', msg='';
+  if(score>=100){ trophy='🏆'; stars='★★★'; title='Outstanding!'; }
+  else if(score>=60){ trophy='🥈'; stars='★★☆'; title='Well Done!'; }
+  document.getElementById('resultTrophy').textContent=trophy;
+  document.getElementById('resultStars').textContent=stars;
+  document.getElementById('resultTitle').textContent=title;
+  document.getElementById('resultMsg').innerHTML=`You scored <strong style="color:var(--gold)">${score} points</strong>.<br>Keep practicing to master the Simplex Method!`;
+  showScreen('result-screen');
+}
+
+// ===================== UTILS =====================
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+</script>
+</body>
+</html>
